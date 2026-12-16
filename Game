@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🌱 ОГОРОД PRO · 900+ растений · экономика · погода</title>
+<style>
+* { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+html, body { margin:0; padding:0; height:100%; background:#f5f5f7; font-family:'Segoe UI', Roboto, system-ui, sans-serif; overflow:hidden; }
+body { display:flex; justify-content:center; align-items:center; }
+.phone-frame { width:100%; max-width:420px; height:100vh; max-height:900px; background:#fff; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 0 0 1px rgba(0,0,0,0.04), 0 30px 60px rgba(0,0,0,0.08); position:relative; }
+@media (min-width:500px){ .phone-frame{ border-radius:44px; height:92vh; max-height:880px; } }
+
+/* Погода */
+.weather-layer { position:absolute; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+.weather-sky { position:absolute; inset:0; transition:background 1.5s ease; will-change:background; }
+.weather-sky.day { background:linear-gradient(180deg,#fff 0%,#f7f9fc 60%,#eef3f8 100%); }
+.weather-sky.night { background:linear-gradient(180deg,#1a1a2e 0%,#16213e 60%,#0f0f1a 100%); }
+.weather-sky.fog { background:linear-gradient(180deg,#e8e8ec 0%,#d8d8dc 100%); }
+.weather-sky.rain { background:linear-gradient(180deg,#c8d0d8 0%,#b0b8c0 100%); }
+.weather-sky.sunny { background:linear-gradient(180deg,#fff8e0 0%,#ffe8b0 100%); }
+.rain-drop { position:absolute; width:1.5px; height:14px; background:linear-gradient(180deg,rgba(100,150,200,0) 0%,rgba(100,150,200,0.7) 100%); animation:rainFall linear infinite; }
+@keyframes rainFall { 0%{transform:translateY(-20px);opacity:0;} 10%{opacity:1;} 100%{transform:translateY(100vh);opacity:0;} }
+.fog-cloud { position:absolute; background:rgba(220,220,230,0.5); border-radius:50%; filter:blur(20px); animation:fogMove linear infinite; }
+@keyframes fogMove { 0%{transform:translateX(-100px);} 100%{transform:translateX(calc(100vw + 100px));} }
+.sun-ray { position:absolute; top:-100px; right:-100px; width:300px; height:300px; background:radial-gradient(circle,rgba(255,220,100,0.35) 0%,transparent 70%); border-radius:50%; animation:pulse 4s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{transform:scale(1);opacity:0.6;} 50%{transform:scale(1.15);opacity:0.9;} }
+.moon { position:absolute; top:40px; right:60px; font-size:2rem; opacity:0.8; animation:float 6s ease-in-out infinite; }
+@keyframes float { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-8px);} }
+
+/* Индикатор погоды (без кнопок) */
+.weather-indicator {
+  position:absolute; top:8px; right:8px; z-index:40;
+  background:rgba(255,255,255,0.85); padding:5px 10px; border-radius:20px;
+  box-shadow:0 4px 12px rgba(0,0,0,0.08); font-size:0.7rem; font-weight:600;
+  color:#3a3a3c; display:flex; align-items:center; gap:4px;
+  transition:all 0.4s ease;
+}
+.weather-indicator .weather-emoji { font-size:0.9rem; transition:transform 0.4s; }
+.weather-indicator.changed .weather-emoji { transform:scale(1.4); }
+
+.content { position:relative; z-index:1; display:flex; flex-direction:column; height:100%; overflow:hidden; }
+.top-bar { flex:0 0 auto; padding:10px 12px 4px; background:rgba(255,255,255,0.85); border-bottom:1px solid rgba(0,0,0,0.04); transition:background 0.5s; }
+.stats-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px; }
+.stats { display:flex; gap:8px; background:#f8f8fa; padding:4px 10px; border-radius:40px; border:1px solid #ececf0; font-weight:600; color:#3a3a3c; font-size:0.72rem; }
+.stats span { display:flex; align-items:center; gap:3px; }
+.money-badge { background:#e8f7ee; border:1px solid #b8e6c8; color:#1e7b3c; padding:4px 10px; border-radius:40px; font-weight:700; font-size:0.78rem; display:flex; align-items:center; gap:3px; transition:transform 0.2s; }
+.money-badge.bump { transform:scale(1.15); }
+.level-badge { background:#f0e8ff; border:1px solid #d4b8ff; color:#6b3fa0; padding:4px 10px; border-radius:40px; font-weight:700; font-size:0.72rem; display:flex; align-items:center; gap:3px; }
+.xp-bar-wrap { height:3px; background:#ececf0; border-radius:2px; margin:4px 0 2px; overflow:hidden; }
+.xp-bar { height:100%; background:linear-gradient(90deg,#a855f7,#7c3aed); width:0%; transition:width 0.4s; border-radius:2px; }
+.reset-button { background:none; border:1.5px solid #e2e2e6; border-radius:40px; padding:4px 8px; font-size:0.7rem; font-weight:500; color:#3a3a3c; cursor:pointer; display:flex; align-items:center; gap:2px; }
+.reset-button:active { background:#f0f0f2; transform:scale(0.96); }
+.search-wrapper { margin-bottom:4px; }
+.search-input { width:100%; padding:6px 12px; border-radius:40px; border:1.5px solid #e9e9ed; background:rgba(255,255,255,0.9); font-size:0.82rem; outline:none; color:#1d1d1f; transition:border-color 0.2s, background 0.2s; }
+.search-input:focus { border-color:#c6c6ca; background:#fff; }
+.selected-label { font-size:0.7rem; color:#8e8e93; margin-top:4px; padding-left:4px; font-weight:500; display:flex; justify-content:space-between; }
+.selected-price { color:#1e7b3c; font-weight:600; }
+
+.seed-strip { flex:0 0 auto; display:flex; gap:5px; overflow-x:auto; padding:5px 12px 6px; background:rgba(255,255,255,0.85); border-bottom:1px solid rgba(0,0,0,0.04); scrollbar-width:none; }
+.seed-strip::-webkit-scrollbar { display:none; }
+.seed-btn { flex:0 0 auto; background:#f8f8fa; border:1.5px solid #e2e2e6; border-radius:40px; padding:5px 10px; font-weight:500; font-size:0.7rem; color:#1d1d1f; cursor:pointer; display:flex; align-items:center; gap:4px; white-space:nowrap; transition:all 0.15s; animation:seedAppear 0.3s ease both; }
+@keyframes seedAppear { from{opacity:0;transform:translateX(-10px);} to{opacity:1;transform:translateX(0);} }
+.seed-btn .emoji { font-size:1.05rem; }
+.seed-btn .price { font-size:0.62rem; color:#8e8e93; font-weight:600; }
+.seed-btn.active { background:#1d1d1f; border-color:#1d1d1f; color:#fff; }
+.seed-btn.active .price { color:#a0a0a8; }
+.seed-btn:active { transform:scale(0.96); }
+
+.tabs { flex:0 0 auto; display:flex; gap:3px; padding:6px 12px; background:rgba(255,255,255,0.85); border-bottom:1px solid rgba(0,0,0,0.04); }
+.tab-btn { flex:1; background:#f8f8fa; border:1.5px solid #ececf0; border-radius:10px; padding:6px 2px; font-size:0.7rem; font-weight:600; color:#8e8e93; cursor:pointer; text-align:center; transition:all 0.15s; position:relative; }
+.tab-btn.active { background:#1d1d1f; border-color:#1d1d1f; color:#fff; }
+
+.garden-grid-wrapper { flex:1 1 auto; overflow-y:auto; padding:8px 12px 16px; background:rgba(255,255,255,0.75); }
+.garden-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+.cell { aspect-ratio:1/1; border-radius:12px; box-shadow:0 3px 6px rgba(0,0,0,0.02), 0 0 0 1px rgba(0,0,0,0.02); display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; position:relative; overflow:hidden; padding:2px; transition:transform 0.1s; will-change:transform; animation:cellAppear 0.4s cubic-bezier(0.34,1.56,0.64,1) both; }
+@keyframes cellAppear { from{opacity:0;transform:scale(0.8);} to{opacity:1;transform:scale(1);} }
+.cell:active { transform:scale(0.95); }
+.cell.soil-earth { background:#fff; border:1px solid #e9e9ed; }
+.cell.soil-dirt { background:#f4ece0; border:1px solid #e0d4c0; }
+.cell.soil-sand { background:#fdf6e3; border:1px solid #f0e0b8; }
+.cell.soil-rock { background:#eceff2; border:1px solid #d4dae0; }
+.cell.soil-rock::before { content:''; position:absolute; inset:0; background-image:radial-gradient(circle at 20% 30%,rgba(160,170,180,0.4) 2px,transparent 2px),radial-gradient(circle at 70% 60%,rgba(160,170,180,0.35) 3px,transparent 3px); pointer-events:none; border-radius:12px; }
+.cell.locked { background:#f5f5f7; border-style:dashed; border-color:#d0d0d6; }
+.cell.locked .lock-icon { font-size:1.2rem; opacity:0.5; }
+.cell.locked .lock-price { font-size:0.55rem; color:#8e8e93; font-weight:600; margin-top:2px; }
+.soil-badge { position:absolute; top:2px; left:2px; font-size:0.5rem; background:rgba(255,255,255,0.85); border-radius:20px; padding:1px 4px; font-weight:600; color:#6b6b70; border:1px solid rgba(0,0,0,0.05); }
+.plant { display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; height:100%; line-height:1; }
+.plant-emoji { font-size:1.9rem; transition:font-size 0.6s cubic-bezier(0.34,1.56,0.64,1), opacity 0.4s ease, transform 0.4s ease; will-change:font-size, transform; }
+.plant-stage-0 .plant-emoji { font-size:0.65rem; opacity:0.6; }
+.plant-stage-1 .plant-emoji { font-size:1rem; opacity:0.85; }
+.plant-stage-2 .plant-emoji { font-size:1.5rem; opacity:1; }
+.plant-stage-3 .plant-emoji { font-size:2rem; opacity:1; }
+.plant-label { font-size:0.4rem; color:#8e8e93; margin-top:1px; font-weight:500; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:rgba(255,255,255,0.8); padding:1px 4px; border-radius:20px; }
+.cell-water { position:absolute; bottom:2px; right:2px; width:14px; height:14px; background:#f0f0f2; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.5rem; font-weight:600; color:#3a3a3c; border:1px solid #e2e2e6; transition:all 0.3s; }
+.cell-water.watered { background:#d4e8ff; border-color:#a0c4ff; color:#0066cc; }
+.cell-water.ready { background:#d1f2d9; border-color:#8fd9a8; color:#1e7b3c; }
+.cell-water.dry { background:#ffe0e0; border-color:#ffb0b0; color:#c0392b; animation:blink 1s infinite; }
+@keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.5;} }
+.growth-bar { position:absolute; bottom:0; left:0; height:2.5px; background:#1d1d1f; transition:width 0.4s ease; will-change:width; }
+.growth-bar.boosted { background:#e67e22; }
+.empty-plus { font-size:1.2rem; color:#d0d0d6; font-weight:300; opacity:0.5; }
+.disease-badge { position:absolute; top:2px; left:2px; font-size:0.6rem; background:#ffe0e0; border:1px solid #ffb0b0; border-radius:50%; width:14px; height:14px; display:flex; align-items:center; justify-content:center; animation:blink 1.5s infinite; }
+.fertilizer-badge { position:absolute; top:2px; right:2px; font-size:0.55rem; background:#fff3d0; border:1px solid #ffd980; border-radius:50%; width:14px; height:14px; display:flex; align-items:center; justify-content:center; }
+
+.shop-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; }
+.shop-item { background:#fff; border:1.5px solid #e9e9ed; border-radius:12px; padding:8px; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; transition:all 0.12s; position:relative; animation:shopAppear 0.35s ease both; }
+@keyframes shopAppear { from{opacity:0;transform:translateY(10px);} to{opacity:1;transform:translateY(0);} }
+.shop-item:active { transform:scale(0.97); background:#f8f8fa; }
+.shop-item .emoji { font-size:1.8rem; }
+.shop-item .name { font-size:0.65rem; font-weight:600; color:#1d1d1f; text-align:center; line-height:1.1; }
+.shop-item .price { font-size:0.65rem; font-weight:700; color:#1e7b3c; background:#e8f7ee; padding:1px 6px; border-radius:20px; }
+.shop-item .stock { font-size:0.55rem; color:#8e8e93; font-weight:600; }
+.shop-item .stock.empty { color:#c0392b; }
+.shop-item .seed-badge { position:absolute; top:4px; right:4px; background:#1d1d1f; color:#fff; font-size:0.55rem; font-weight:700; padding:1px 5px; border-radius:20px; }
+.shop-item .locked-overlay { position:absolute; inset:0; background:rgba(255,255,255,0.85); border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:0.6rem; color:#8e8e93; font-weight:600; }
+.shop-category-title { grid-column:1/-1; font-size:0.72rem; font-weight:700; color:#1d1d1f; padding:4px 2px 2px; border-bottom:1px solid #f0f0f2; margin-top:2px; }
+
+.toast { position:fixed; bottom:30px; left:50%; transform:translateX(-50%) translateY(100px); background:#1d1d1f; color:#fff; padding:8px 18px; border-radius:40px; font-size:0.78rem; font-weight:600; box-shadow:0 10px 30px rgba(0,0,0,0.15); transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s ease; z-index:100; pointer-events:none; white-space:nowrap; max-width:90vw; overflow:hidden; text-overflow:ellipsis; opacity:0; }
+.toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+.toast.good { background:#1e7b3c; }
+.toast.bad { background:#c0392b; }
+.toast.warn { background:#e67e22; }
+.toast.gold { background:linear-gradient(135deg,#f39c12,#e67e22); }
+
+.modal-overlay { position:absolute; inset:0; background:rgba(0,0,0,0.4); display:flex; align-items:center; justify-content:center; z-index:50; opacity:0; pointer-events:none; transition:opacity 0.25s ease; }
+.modal-overlay.show { opacity:1; pointer-events:auto; }
+.modal-overlay .modal { background:#fff; border-radius:20px; padding:16px; width:88%; max-width:320px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,0.2); max-height:80vh; overflow-y:auto; transform:scale(0.9) translateY(20px); transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1); will-change:transform; }
+.modal-overlay.show .modal { transform:scale(1) translateY(0); }
+.modal h3 { margin:0 0 8px; font-size:0.95rem; color:#1d1d1f; }
+.sell-list { display:flex; flex-direction:column; gap:4px; max-height:200px; overflow-y:auto; margin-bottom:8px; }
+.sell-row { display:flex; justify-content:space-between; align-items:center; padding:6px 10px; background:#f8f8fa; border-radius:10px; font-size:0.78rem; cursor:pointer; transition:background 0.15s; }
+.sell-row:hover { background:#f0f0f2; }
+.sell-row .name { font-weight:600; color:#1d1d1f; }
+.sell-row .price { font-weight:700; color:#1e7b3c; }
+.modal-btn { background:#1d1d1f; color:#fff; border:none; border-radius:40px; padding:8px 20px; font-size:0.82rem; font-weight:600; cursor:pointer; width:100%; margin-top:4px; transition:transform 0.1s; }
+.modal-btn:active { transform:scale(0.97); }
+.modal-btn:disabled { background:#d0d0d6; cursor:not-allowed; }
+.modal-btn.secondary { background:#f0f0f2; color:#1d1d1f; }
+.qty-selector { display:flex; align-items:center; justify-content:center; gap:10px; margin:6px 0; }
+.qty-btn { width:28px; height:28px; border-radius:50%; border:1.5px solid #e2e2e6; background:#f8f8fa; font-size:1rem; font-weight:700; cursor:pointer; color:#1d1d1f; display:flex; align-items:center; justify-content:center; transition:transform 0.1s; }
+.qty-btn:active { background:#e9e9ed; transform:scale(0.92); }
+.qty-value { font-size:1rem; font-weight:700; min-width:26px; }
+.buy-total { font-size:0.82rem; font-weight:700; color:#1e7b3c; margin:4px 0; }
+
+.advent-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:8px 0; }
+.advent-door { aspect-ratio:1/1; background:#f8f8fa; border:1.5px solid #e2e2e6; border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; font-size:0.65rem; font-weight:600; color:#8e8e93; transition:all 0.15s; position:relative; animation:doorAppear 0.3s ease both; }
+@keyframes doorAppear { from{opacity:0;transform:scale(0.8);} to{opacity:1;transform:scale(1);} }
+.advent-door.opened { background:#e8f7ee; border-color:#b8e6c8; color:#1e7b3c; }
+.advent-door:active { transform:scale(0.95); }
+.advent-door .door-num { font-size:0.8rem; font-weight:700; }
+.advent-door .door-emoji { font-size:1.2rem; }
+
+.float-coin { position:fixed; color:#1e7b3c; font-weight:700; font-size:0.9rem; pointer-events:none; z-index:200; animation:floatUp 1s ease-out forwards; }
+@keyframes floatUp { 0%{transform:translateY(0);opacity:1;} 100%{transform:translateY(-50px);opacity:0;} }
+.spark { position:fixed; width:8px; height:8px; background:radial-gradient(circle,#f39c12,#e67e22); border-radius:50%; pointer-events:none; z-index:200; animation:sparkOut 0.8s ease-out forwards; }
+@keyframes sparkOut { 0%{transform:scale(1);opacity:1;} 100%{transform:scale(0);opacity:0;} }
+
+.ach-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; }
+.ach-card { background:#f8f8fa; border:1.5px solid #e2e2e6; border-radius:10px; padding:8px; text-align:center; animation:achAppear 0.4s ease both; }
+@keyframes achAppear { from{opacity:0;transform:scale(0.9);} to{opacity:1;transform:scale(1);} }
+.ach-card.unlocked { background:#e8f7ee; border-color:#b8e6c8; }
+.ach-card .ach-emoji { font-size:1.5rem; }
+.ach-card .ach-name { font-size:0.62rem; font-weight:600; color:#1d1d1f; margin-top:2px; }
+.ach-card .ach-desc { font-size:0.55rem; color:#8e8e93; }
+
+.daily-btn { position:absolute; top:8px; left:8px; z-index:40; background:linear-gradient(135deg,#f39c12,#e67e22); color:#fff; border:none; border-radius:20px; padding:5px 10px; font-size:0.68rem; font-weight:700; cursor:pointer; box-shadow:0 4px 12px rgba(243,156,18,0.3); animation:pulse-gold 2s infinite; transition:all 0.2s; }
+.daily-btn.claimed { background:#d0d0d6; box-shadow:none; animation:none; }
+@keyframes pulse-gold { 0%,100%{transform:scale(1);} 50%{transform:scale(1.05);} }
+</style>
+</head>
+<body>
+<div class="phone-frame">
+  <div class="weather-layer" id="weatherLayer">
+    <div class="weather-sky day" id="weatherSky"></div>
+    <div id="weatherEffects"></div>
+  </div>
+  <div class="weather-indicator" id="weatherIndicator">
+    <span class="weather-emoji" id="weatherEmoji">☀️</span>
+    <span id="weatherName">День</span>
+  </div>
+  <button class="daily-btn" id="dailyBtn">🎁 Бонус дня</button>
+
+  <div class="content">
+    <div class="top-bar">
+      <div class="stats-row">
+        <div class="stats">
+          <span>🌿 <span id="plantCount">0</span></span>
+          <span>🧺 <span id="harvestCount">0</span></span>
+        </div>
+        <div class="level-badge">⭐ <span id="levelDisplay">1</span></div>
+        <div class="money-badge" id="moneyBadge">💰 <span id="moneyAmount">150</span></div>
+        <button class="reset-button" id="resetBtn">⟲</button>
+      </div>
+      <div class="xp-bar-wrap"><div class="xp-bar" id="xpBar"></div></div>
+      <div class="search-wrapper">
+        <input type="text" class="search-input" id="searchInput" placeholder="🔍 Поиск сорта..." autocomplete="off">
+      </div>
+      <div class="selected-label">
+        <span id="selectedPlantLabel">выбрано: 🍎 Яблоко</span>
+        <span class="selected-price" id="selectedPlantPrice">—</span>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="garden">🌱 Огород</button>
+      <button class="tab-btn" data-tab="shop">🛒 Магазин</button>
+      <button class="tab-btn" data-tab="advent">🎄 Адвент</button>
+      <button class="tab-btn" data-tab="ach">🏆</button>
+    </div>
+
+    <div class="seed-strip" id="seedStrip"></div>
+
+    <div class="garden-grid-wrapper" id="gardenWrapper">
+      <div class="garden-grid" id="gardenGrid"></div>
+    </div>
+    <div class="garden-grid-wrapper" id="shopWrapper" style="display:none;">
+      <div class="shop-grid" id="shopGrid"></div>
+    </div>
+    <div class="garden-grid-wrapper" id="adventWrapper" style="display:none;">
+      <div style="text-align:center;margin-bottom:8px;">
+        <div style="font-size:1.2rem;font-weight:700;color:#1d1d1f;">🎄 Адвент-календарь</div>
+        <div style="font-size:0.7rem;color:#8e8e93;margin-top:2px;">Открывай дверцы — внутри редкие новогодние сорта!</div>
+      </div>
+      <div class="advent-grid" id="adventGrid"></div>
+    </div>
+    <div class="garden-grid-wrapper" id="achWrapper" style="display:none;">
+      <div style="text-align:center;margin-bottom:8px;">
+        <div style="font-size:1.2rem;font-weight:700;color:#1d1d1f;">🏆 Достижения</div>
+      </div>
+      <div class="ach-grid" id="achGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="sellModal">
+  <div class="modal">
+    <h3>🧺 Продажа урожая</h3>
+    <div class="sell-list" id="sellList"></div>
+    <button class="modal-btn" id="sellAllBtn">Продать всё</button>
+    <button class="modal-btn secondary" id="sellCloseBtn">Закрыть</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="buyModal">
+  <div class="modal">
+    <h3 id="buyTitle">🛒 Покупка саженца</h3>
+    <div style="font-size:2rem;margin:4px 0;" id="buyEmoji">🍎</div>
+    <div style="font-size:0.9rem;font-weight:700;margin-bottom:2px;" id="buyName">Яблоко</div>
+    <div style="font-size:0.72rem;color:#8e8e93;margin-bottom:6px;" id="buyInfo">Время роста: 18с</div>
+    <div class="qty-selector">
+      <button class="qty-btn" id="qtyMinus">−</button>
+      <span class="qty-value" id="qtyValue">1</span>
+      <button class="qty-btn" id="qtyPlus">+</button>
+    </div>
+    <div class="buy-total" id="buyTotal">Итого: 12💰</div>
+    <button class="modal-btn" id="buyConfirmBtn">Купить</button>
+    <button class="modal-btn secondary" id="buyCancelBtn">Отмена</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="fertilizerModal">
+  <div class="modal">
+    <h3>🧪 Удобрения и лечение</h3>
+    <div id="fertilizerList" style="display:flex;flex-direction:column;gap:6px;margin:8px 0;"></div>
+    <button class="modal-btn secondary" id="fertilizerCloseBtn">Закрыть</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="cellBuyModal">
+  <div class="modal">
+    <h3>🔓 Покупка ячейки</h3>
+    <div style="font-size:2rem;margin:4px 0;">🟫</div>
+    <div style="font-size:0.85rem;font-weight:600;color:#1d1d1f;" id="cellBuyInfo">Новая ячейка огорода</div>
+    <div style="font-size:0.78rem;color:#1e7b3c;font-weight:700;margin:6px 0;" id="cellBuyPrice">Цена: 80💰</div>
+    <button class="modal-btn" id="cellBuyConfirm">Купить</button>
+    <button class="modal-btn secondary" id="cellBuyCancel">Отмена</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="dailyModal">
+  <div class="modal">
+    <h3>🎁 Ежедневный бонус</h3>
+    <div style="font-size:2.5rem;margin:10px 0;" id="dailyEmoji">💰</div>
+    <div style="font-size:0.85rem;font-weight:600;color:#1d1d1f;" id="dailyText">Награда</div>
+    <button class="modal-btn" id="dailyClaim">Забрать!</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  // === БАЗА РАСТЕНИЙ ===
+  const BASE_PLANTS = [
+    { base:'Яблоко', emoji:'🍎', stages:['🌱','🌿','🌳','🍎'], cat:'fruit', price:12, growTime:18000, level:1, disease:'Парша', gender:'n' },
+    { base:'Груша', emoji:'🍐', stages:['🌱','🌿','🌳','🍐'], cat:'fruit', price:14, growTime:20000, level:1, disease:'Парша', gender:'f' },
+    { base:'Слива', emoji:'🫐', stages:['🌱','🌿','🌳','🫐'], cat:'fruit', price:13, growTime:19000, level:2, disease:'Монилиоз', gender:'f' },
+    { base:'Вишня', emoji:'🍒', stages:['🌱','🌿','🌳','🍒'], cat:'fruit', price:15, growTime:22000, level:3, disease:'Коккомикоз', gender:'f' },
+    { base:'Черешня', emoji:'🍒', stages:['🌱','🌿','🌳','🍒'], cat:'fruit', price:18, growTime:24000, level:4, disease:'Коккомикоз', gender:'f' },
+    { base:'Персик', emoji:'🍑', stages:['🌱','🌿','🌳','🍑'], cat:'fruit', price:16, growTime:23000, level:4, disease:'Курчавость', gender:'m' },
+    { base:'Абрикос', emoji:'🍑', stages:['🌱','🌿','🌳','🍑'], cat:'fruit', price:15, growTime:21000, level:3, disease:'Монилиоз', gender:'m' },
+    { base:'Гранат', emoji:'🍎', stages:['🌱','🌿','🌳','🍎'], cat:'fruit', price:20, growTime:27000, level:6, disease:'Гниль', gender:'m' },
+    { base:'Инжир', emoji:'🍇', stages:['🌱','🌿','🌳','🍇'], cat:'fruit', price:19, growTime:26000, level:5, disease:'Ржавчина', gender:'m' },
+    { base:'Хурма', emoji:'🍊', stages:['🌱','🌿','🌳','🍊'], cat:'fruit', price:18, growTime:24000, level:5, disease:'Пятнистость', gender:'f' },
+    { base:'Киви', emoji:'🥝', stages:['🌱','🌿','🌳','🥝'], cat:'fruit', price:22, growTime:28000, level:7, disease:'Серая гниль', gender:'n' },
+    { base:'Манго', emoji:'🥭', stages:['🌱','🌿','🌳','🥭'], cat:'fruit', price:25, growTime:30000, level:8, disease:'Антракноз', gender:'n' },
+    { base:'Банан', emoji:'🍌', stages:['🌱','🌿','🌳','🍌'], cat:'fruit', price:20, growTime:26000, level:6, disease:'Панама', gender:'m' },
+    { base:'Ананас', emoji:'🍍', stages:['🌱','🌿','🍃','🍍'], cat:'fruit', price:28, growTime:34000, level:9, disease:'Гниль', gender:'m' },
+    { base:'Клубника', emoji:'🍓', stages:['🌱','🌿','🌼','🍓'], cat:'berry', price:10, growTime:15000, level:1, disease:'Серая гниль', gender:'f' },
+    { base:'Малина', emoji:'🍇', stages:['🌱','🌿','🌼','🍇'], cat:'berry', price:11, growTime:16000, level:2, disease:'Ржавчина', gender:'f' },
+    { base:'Голубика', emoji:'🫐', stages:['🌱','🌿','🌼','🫐'], cat:'berry', price:14, growTime:18000, level:3, disease:'Мучнистая роса', gender:'f' },
+    { base:'Виноград', emoji:'🍇', stages:['🌱','🌿','🍃','🍇'], cat:'berry', price:15, growTime:22000, level:4, disease:'Милдью', gender:'m' },
+    { base:'Крыжовник', emoji:'🟢', stages:['🌱','🌿','🌼','🟢'], cat:'berry', price:10, growTime:15000, level:2, disease:'Мучнистая роса', gender:'m' },
+    { base:'Смородина', emoji:'🍇', stages:['🌱','🌿','🌼','🍇'], cat:'berry', price:11, growTime:16000, level:3, disease:'Антракноз', gender:'f' },
+    { base:'Клюква', emoji:'🔴', stages:['🌱','🌿','🌼','🔴'], cat:'berry', price:13, growTime:19000, level:5, disease:'Гниль', gender:'f' },
+    { base:'Арбуз', emoji:'🍉', stages:['🌱','🌿','🍃','🍉'], cat:'melon', price:18, growTime:26000, level:5, disease:'Фузариоз', gender:'m' },
+    { base:'Дыня', emoji:'🍈', stages:['🌱','🌿','🍃','🍈'], cat:'melon', price:17, growTime:25000, level:4, disease:'Мучнистая роса', gender:'f' },
+    { base:'Тыква', emoji:'🎃', stages:['🌱','🌿','🎃','🎃'], cat:'melon', price:16, growTime:24000, level:3, disease:'Серая гниль', gender:'f' },
+    { base:'Лимон', emoji:'🍋', stages:['🌱','🌿','🌳','🍋'], cat:'citrus', price:16, growTime:23000, level:5, disease:'Гоммоз', gender:'m' },
+    { base:'Апельсин', emoji:'🍊', stages:['🌱','🌿','🌳','🍊'], cat:'citrus', price:15, growTime:22000, level:4, disease:'Гоммоз', gender:'m' },
+    { base:'Мандарин', emoji:'🍊', stages:['🌱','🌿','🌳','🍊'], cat:'citrus', price:14, growTime:21000, level:3, disease:'Пятнистость', gender:'m' },
+    { base:'Роза', emoji:'🌹', stages:['🌱','🌿','🌿','🌹'], cat:'flower', price:15, growTime:18000, level:1, disease:'Чёрная пятнистость', gender:'f' },
+    { base:'Тюльпан', emoji:'🌷', stages:['🌱','🌿','🌼','🌷'], cat:'flower', price:12, growTime:15000, level:1, disease:'Серая гниль', gender:'m' },
+    { base:'Подсолнух', emoji:'🌻', stages:['🌱','🌿','🌻','🌻'], cat:'flower', price:10, growTime:14000, level:1, disease:'Ржавчина', gender:'m' },
+    { base:'Ромашка', emoji:'🌼', stages:['🌱','🌿','🌼','🌼'], cat:'flower', price:8, growTime:12000, level:1, disease:'Мучнистая роса', gender:'f' },
+    { base:'Гибискус', emoji:'🌺', stages:['🌱','🌿','🌺','🌺'], cat:'flower', price:16, growTime:20000, level:3, disease:'Тля', gender:'m' },
+    { base:'Лаванда', emoji:'🪻', stages:['🌱','🌿','🪻','🪻'], cat:'flower', price:14, growTime:17000, level:2, disease:'Гниль корней', gender:'f' },
+    { base:'Пион', emoji:'🌸', stages:['🌱','🌿','🌸','🌸'], cat:'flower', price:18, growTime:22000, level:4, disease:'Серая гниль', gender:'m' },
+    { base:'Орхидея', emoji:'🪷', stages:['🌱','🌿','🪷','🪷'], cat:'flower', price:22, growTime:28000, level:6, disease:'Гниль', gender:'f' },
+    { base:'Томат', emoji:'🍅', stages:['🌱','🌿','🌼','🍅'], cat:'vegetable', price:9, growTime:14000, level:1, disease:'Фитофтороз', gender:'m' },
+    { base:'Огурец', emoji:'🥒', stages:['🌱','🌿','🌼','🥒'], cat:'vegetable', price:8, growTime:13000, level:1, disease:'Мучнистая роса', gender:'m' },
+    { base:'Морковь', emoji:'🥕', stages:['🌱','🌿','🥕','🥕'], cat:'vegetable', price:7, growTime:12000, level:1, disease:'Альтернариоз', gender:'f' },
+    { base:'Перец', emoji:'🫑', stages:['🌱','🌿','🌼','🫑'], cat:'vegetable', price:10, growTime:15000, level:2, disease:'Фитофтороз', gender:'m' },
+    { base:'Баклажан', emoji:'🍆', stages:['🌱','🌿','🌼','🍆'], cat:'vegetable', price:11, growTime:16000, level:2, disease:'Фузариоз', gender:'m' },
+    { base:'Картофель', emoji:'🥔', stages:['🌱','🌿','🥔','🥔'], cat:'vegetable', price:6, growTime:11000, level:1, disease:'Фитофтороз', gender:'m' },
+    { base:'Капуста', emoji:'🥬', stages:['🌱','🌿','🥬','🥬'], cat:'vegetable', price:8, growTime:13000, level:1, disease:'Кила', gender:'f' },
+    { base:'Лук', emoji:'🧅', stages:['🌱','🌿','🧅','🧅'], cat:'vegetable', price:6, growTime:10000, level:1, disease:'Ложная мучнистая роса', gender:'m' },
+    { base:'Чеснок', emoji:'🧄', stages:['🌱','🌿','🧄','🧄'], cat:'vegetable', price:7, growTime:11000, level:1, disease:'Ржавчина', gender:'m' },
+    { base:'Свёкла', emoji:'🍠', stages:['🌱','🌿','🍠','🍠'], cat:'vegetable', price:7, growTime:12000, level:2, disease:'Церкоспороз', gender:'f' },
+    { base:'Кукуруза', emoji:'🌽', stages:['🌱','🌿','🌽','🌽'], cat:'vegetable', price:10, growTime:15000, level:2, disease:'Пузырчатая головня', gender:'f' },
+    { base:'Горох', emoji:'🟢', stages:['🌱','🌿','🟢','🟢'], cat:'vegetable', price:7, growTime:12000, level:1, disease:'Мучнистая роса', gender:'m' },
+    { base:'Фасоль', emoji:'🫘', stages:['🌱','🌿','🫘','🫘'], cat:'vegetable', price:8, growTime:13000, level:2, disease:'Антракноз', gender:'f' },
+    { base:'Брокколи', emoji:'🥦', stages:['🌱','🌿','🥦','🥦'], cat:'vegetable', price:12, growTime:17000, level:3, disease:'Кила', gender:'f' },
+    { base:'Укроп', emoji:'🌿', stages:['🌱','🌿','🌿','🌿'], cat:'herb', price:5, growTime:9000, level:1, disease:'Мучнистая роса', gender:'m' },
+    { base:'Петрушка', emoji:'🌿', stages:['🌱','🌿','🌿','🌿'], cat:'herb', price:5, growTime:9000, level:1, disease:'Пятнистость', gender:'f' },
+    { base:'Базилик', emoji:'🌿', stages:['🌱','🌿','🌿','🌿'], cat:'herb', price:7, growTime:11000, level:2, disease:'Фузариоз', gender:'m' },
+    { base:'Мята', emoji:'🌿', stages:['🌱','🌿','🌿','🌿'], cat:'herb', price:6, growTime:10000, level:1, disease:'Ржавчина', gender:'f' },
+    { base:'Розмарин', emoji:'🌿', stages:['🌱','🌿','🌿','🌿'], cat:'herb', price:8, growTime:12000, level:2, disease:'Гниль корней', gender:'m' },
+    { base:'Салат', emoji:'🥬', stages:['🌱','🌿','🥬','🥬'], cat:'herb', price:6, growTime:10000, level:1, disease:'Слизни', gender:'m' },
+    { base:'Пшеница', emoji:'🌾', stages:['🌱','🌿','🌾','🌾'], cat:'grain', price:5, growTime:9000, level:1, disease:'Ржавчина', gender:'f' },
+    { base:'Рожь', emoji:'🌾', stages:['🌱','🌿','🌾','🌾'], cat:'grain', price:5, growTime:9000, level:1, disease:'Спорынья', gender:'f' },
+    { base:'Овёс', emoji:'🌾', stages:['🌱','🌿','🌾','🌾'], cat:'grain', price:4, growTime:8000, level:1, disease:'Головня', gender:'m' },
+    { base:'Рис', emoji:'🌾', stages:['🌱','🌿','🌾','🌾'], cat:'grain', price:6, growTime:10000, level:3, disease:'Пирикуляриоз', gender:'m' },
+    { base:'Грецкий орех', emoji:'🌰', stages:['🌱','🌿','🌳','🌰'], cat:'nut', price:25, growTime:32000, level:7, disease:'Бактериоз', gender:'m' },
+    { base:'Миндаль', emoji:'🌰', stages:['🌱','🌿','🌳','🌰'], cat:'nut', price:24, growTime:30000, level:6, disease:'Монилиоз', gender:'m' },
+    { base:'Фундук', emoji:'🌰', stages:['🌱','🌿','🌳','🌰'], cat:'nut', price:22, growTime:28000, level:5, disease:'Мучнистая роса', gender:'m' },
+    { base:'Маракуйя', emoji:'🟣', stages:['🌱','🌿','🍃','🟣'], cat:'exotic', price:28, growTime:35000, level:9, disease:'Антракноз', gender:'f' },
+    { base:'Личи', emoji:'🔴', stages:['🌱','🌿','🌳','🔴'], cat:'exotic', price:26, growTime:33000, level:8, disease:'Гниль', gender:'n' },
+    { base:'Драконий фрукт', emoji:'🩷', stages:['🌱','🌿','🌳','🩷'], cat:'exotic', price:32, growTime:38000, level:10, disease:'Стеблевая гниль', gender:'m' },
+    { base:'Дуриан', emoji:'🟡', stages:['🌱','🌿','🌳','🟡'], cat:'exotic', price:35, growTime:40000, level:10, disease:'Фитофтороз', gender:'m' },
+    { base:'Берёза', emoji:'🌳', stages:['🌱','🌿','🌳','🍃'], cat:'tree', price:20, growTime:30000, level:5, disease:'Трутовик', gender:'f' },
+    { base:'Дуб', emoji:'🌳', stages:['🌱','🌿','🌳','🌰'], cat:'tree', price:22, growTime:32000, level:6, disease:'Мучнистая роса', gender:'m' },
+    { base:'Ель', emoji:'🌲', stages:['🌱','🌿','🌲','🌲'], cat:'tree', price:18, growTime:28000, level:4, disease:'Шютте', gender:'f' },
+    { base:'Сосна', emoji:'🌲', stages:['🌱','🌿','🌲','🌲'], cat:'tree', price:17, growTime:27000, level:4, disease:'Ржавчина', gender:'f' },
+    { base:'Алоэ', emoji:'🌵', stages:['🌱','🌿','🌵','🌵'], cat:'medicinal', price:14, growTime:20000, level:3, disease:'Гниль корней', gender:'n' },
+    { base:'Календула', emoji:'🌼', stages:['🌱','🌿','🌼','🌼'], cat:'medicinal', price:9, growTime:13000, level:1, disease:'Мучнистая роса', gender:'f' },
+    { base:'Эхинацея', emoji:'🌺', stages:['🌱','🌿','🌺','🌺'], cat:'medicinal', price:13, growTime:18000, level:3, disease:'Серая гниль', gender:'f' },
+    { base:'Валериана', emoji:'🌿', stages:['🌱','🌿','🌿','🌿'], cat:'medicinal', price:10, growTime:15000, level:2, disease:'Пятнистость', gender:'f' },
+    { base:'Кориандр', emoji:'🌿', stages:['🌱','🌿','🌿','🌿'], cat:'spice', price:6, growTime:10000, level:2, disease:'Фузариоз', gender:'m' },
+    { base:'Куркума', emoji:'🟡', stages:['🌱','🌿','🟡','🟡'], cat:'spice', price:12, growTime:17000, level:4, disease:'Гниль', gender:'f' },
+    { base:'Имбирь', emoji:'🫚', stages:['🌱','🌿','🫚','🫚'], cat:'spice', price:13, growTime:18000, level:5, disease:'Фузариоз', gender:'m' },
+    { base:'Шафран', emoji:'🟣', stages:['🌱','🌿','🟣','🟣'], cat:'spice', price:30, growTime:36000, level:9, disease:'Гниль клубней', gender:'m' }
+  ];
+  const ADVENT_PLANTS = [
+    { base:'Пуансеттия', emoji:'🌺', stages:['🌱','🌿','🌺','🌺'], price:50, growTime:20000, disease:'Серая гниль', gender:'f' },
+    { base:'Остролист', emoji:'🌿', stages:['🌱','🌿','🌿','🍒'], price:45, growTime:18000, disease:'Пятнистость', gender:'m' },
+    { base:'Омела', emoji:'🌿', stages:['🌱','🌿','🌿','⚪'], price:40, growTime:16000, disease:'Гниль', gender:'f' },
+    { base:'Рождественник', emoji:'🌵', stages:['🌱','🌿','🌵','🌺'], price:55, growTime:22000, disease:'Гниль корней', gender:'m' },
+    { base:'Кипарисовик', emoji:'🌲', stages:['🌱','🌿','🌲','🌲'], price:60, growTime:26000, disease:'Шютте', gender:'m' },
+    { base:'Амариллис', emoji:'🌷', stages:['🌱','🌿','🌷','🌷'], price:48, growTime:19000, disease:'Красная гниль', gender:'m' },
+    { base:'Тис', emoji:'🌲', stages:['🌱','🌿','🌲','🔴'], price:52, growTime:24000, disease:'Ржавчина', gender:'m' },
+    { base:'Плющ', emoji:'🌿', stages:['🌱','🌿','🌿','🍃'], price:38, growTime:15000, disease:'Пятнистость', gender:'m' }
+  ];
+  const SUFFIXES_M = ['Обычный','Ранний','Поздний','Крупный','Мелкий','Сладкий','Кислый','Золотой','Красный','Белый','Чёрный','Розовый','Синий','Зелёный','Ароматный','Морозостойкий','Урожайный','Гигантский','Карликовый','Королевский','Райский','Снежный','Огненный','Ледяной','Бархатный','Изумрудный','Рубиновый','Сапфировый','Жемчужный','Солнечный','Лунный','Звёздный','Волшебный','Благородный','Элитный','Премиум','Сибирский','Крымский','Кавказский','Алтайский','Уральский'];
+  const SUFFIXES_F = ['Обычная','Ранняя','Поздняя','Крупная','Мелкая','Сладкая','Кислая','Золотая','Красная','Белая','Чёрная','Розовая','Синяя','Зелёная','Ароматная','Морозостойкая','Урожайная','Гигантская','Карликовая','Королевская','Райская','Снежная','Огненная','Ледяная','Бархатная','Изумрудная','Рубиновая','Сапфировая','Жемчужная','Солнечная','Лунная','Звёздная','Волшебная','Благородная','Элитная','Премиум','Сибирская','Крымская','Кавказская','Алтайская','Уральская'];
+  const SUFFIXES_N = ['Обычное','Раннее','Позднее','Крупное','Мелкое','Сладкое','Кислое','Золотое','Красное','Белое','Чёрное','Розовое','Синее','Зелёное','Ароматное','Морозостойкое','Урожайное','Гигантское','Карликовое','Королевское','Райское','Снежное','Огненное','Ледяное','Бархатное','Изумрудное','Рубиновое','Сапфировое','Жемчужное','Солнечное','Лунное','Звёздное','Волшебное','Благородное','Элитное','Премиум','Сибирское','Крымское','Кавказское','Алтайское','Уральское'];
+
+  const PLANTS = []; let idCounter = 0;
+  BASE_PLANTS.forEach(bp => {
+    PLANTS.push({ id:`${bp.base.toLowerCase().replace(/\s+/g,'_')}_${idCounter++}`, name:bp.base, emoji:bp.emoji, stages:bp.stages, category:bp.cat, price:bp.price, sellPrice:Math.round(bp.price*1.6), growTime:bp.growTime, level:bp.level, disease:bp.disease, advent:false });
+    const num = 4 + Math.floor(Math.random()*6);
+    const pool = bp.gender==='f'?SUFFIXES_F:(bp.gender==='n'?SUFFIXES_N:SUFFIXES_M);
+    for(let i=0;i<num;i++){
+      const suf = pool[Math.floor(Math.random()*pool.length)];
+      const priceMod = 0.7+Math.random()*1.2, timeMod = 0.8+Math.random()*0.6;
+      const price = Math.max(3, Math.round(bp.price*priceMod)), growTime = Math.round(bp.growTime*timeMod);
+      PLANTS.push({ id:`${bp.base.toLowerCase().replace(/\s+/g,'_')}_${suf.toLowerCase().replace(/\s+/g,'_')}_${idCounter++}`, name:`${bp.base} ${suf}`, emoji:bp.emoji, stages:bp.stages, category:bp.cat, price, sellPrice:Math.round(price*1.6), growTime, level:bp.level, disease:bp.disease, advent:false });
+    }
+  });
+  ADVENT_PLANTS.forEach(bp => {
+    PLANTS.push({ id:`${bp.base.toLowerCase().replace(/\s+/g,'_')}_advent_${idCounter++}`, name:bp.base, emoji:bp.emoji, stages:bp.stages, category:'newyear', price:bp.price, sellPrice:Math.round(bp.price*2), growTime:bp.growTime, level:1, disease:bp.disease, advent:true });
+  });
+
+  const SOIL_TYPES = [
+    { id:'earth', name:'Земля', emoji:'🟫', label:'Земля', growthMod:1.0, price:0, badge:'' },
+    { id:'dirt', name:'Грязь', emoji:'🟤', label:'Грязь', growthMod:1.15, price:20, badge:'🟤' },
+    { id:'sand', name:'Песок', emoji:'🟡', label:'Песок', growthMod:0.85, price:15, badge:'🟡' },
+    { id:'rock', name:'Камни', emoji:'🪨', label:'Камни', growthMod:0.6, price:10, badge:'🪨' }
+  ];
+
+  const MAX_CELLS = 20, START_CELLS = 8, CELL_PRICE = 80;
+  const SAVE_KEY = 'ogorod_save_v6';
+
+  let money=150, level=1, xp=0, xpToNext=100;
+  let selectedPlantId = PLANTS[0].id;
+  let cells = new Array(MAX_CELLS).fill(null);
+  let cellSoils = new Array(MAX_CELLS).fill('earth');
+  let unlockedCells = START_CELLS;
+  let seeds = new Map();
+  let adventOpened = new Set(), adventDay = 1;
+  let currentWeather = 'day';
+  let totalSold = 0, totalEarned = 0, totalPlanted = 0;
+  let achievements = [];
+  let dailyLastClaim = 0;
+
+  const ACHIEVEMENTS = [
+    { id:'first_plant', name:'Первый росток', desc:'Посади первое растение', emoji:'🌱', reward:20, check:() => totalPlanted >= 1 },
+    { id:'first_sale', name:'Первая продажа', desc:'Продай первый урожай', emoji:'💰', reward:30, check:() => totalSold >= 1 },
+    { id:'ten_sales', name:'Фермер', desc:'Продай 10 растений', emoji:'🧺', reward:50, check:() => totalSold >= 10 },
+    { id:'rich', name:'Богач', desc:'Накопи 500 монет', emoji:'💎', reward:80, check:() => money >= 500 },
+    { id:'level5', name:'Садовод', desc:'Достигни 5 уровня', emoji:'⭐', reward:100, check:() => level >= 5 },
+    { id:'all_cells', name:'Полный огород', desc:'Открой все ячейки', emoji:'🟫', reward:200, check:() => unlockedCells >= MAX_CELLS },
+    { id:'level10', name:'Мастер', desc:'Достигни 10 уровня', emoji:'👑', reward:300, check:() => level >= 10 },
+    { id:'million', name:'Миллионер', desc:'Заработай 1000 монет', emoji:'🏆', reward:150, check:() => totalEarned >= 1000 }
+  ];
+
+  const $ = id => document.getElementById(id);
+  const seedStrip=$('seedStrip'), gardenGrid=$('gardenGrid'), shopGrid=$('shopGrid'), adventGrid=$('adventGrid'), achGrid=$('achGrid');
+  const plantCountSpan=$('plantCount'), harvestCountSpan=$('harvestCount'), moneyAmountSpan=$('moneyAmount'), moneyBadge=$('moneyBadge');
+  const levelDisplay=$('levelDisplay'), selectedPlantLabel=$('selectedPlantLabel'), selectedPlantPrice=$('selectedPlantPrice');
+  const resetBtn=$('resetBtn'), searchInput=$('searchInput'), toastEl=$('toast');
+  const gardenWrapper=$('gardenWrapper'), shopWrapper=$('shopWrapper'), adventWrapper=$('adventWrapper'), achWrapper=$('achWrapper');
+  const tabs=document.querySelectorAll('.tab-btn');
+  const sellModal=$('sellModal'), sellList=$('sellList'), sellAllBtn=$('sellAllBtn'), sellCloseBtn=$('sellCloseBtn');
+  const buyModal=$('buyModal'), buyTitle=$('buyTitle'), buyEmoji=$('buyEmoji'), buyName=$('buyName'), buyInfo=$('buyInfo');
+  const qtyValue=$('qtyValue'), qtyMinus=$('qtyMinus'), qtyPlus=$('qtyPlus'), buyTotal=$('buyTotal'), buyConfirmBtn=$('buyConfirmBtn'), buyCancelBtn=$('buyCancelBtn');
+  const fertilizerModal=$('fertilizerModal'), fertilizerList=$('fertilizerList'), fertilizerCloseBtn=$('fertilizerCloseBtn');
+  const cellBuyModal=$('cellBuyModal'), cellBuyInfo=$('cellBuyInfo'), cellBuyPrice=$('cellBuyPrice'), cellBuyConfirm=$('cellBuyConfirm'), cellBuyCancel=$('cellBuyCancel');
+  const weatherSky=$('weatherSky'), weatherEffects=$('weatherEffects');
+  const weatherIndicator=$('weatherIndicator'), weatherEmoji=$('weatherEmoji'), weatherName=$('weatherName');
+  const xpBar=$('xpBar'), dailyBtn=$('dailyBtn'), dailyModal=$('dailyModal'), dailyEmoji=$('dailyEmoji'), dailyText=$('dailyText'), dailyClaim=$('dailyClaim');
+
+  let toastTimeout;
+  function showToast(msg, type='') {
+    toastEl.textContent = msg; toastEl.className = 'toast' + (type?' '+type:'');
+    requestAnimationFrame(() => toastEl.classList.add('show'));
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(()=>toastEl.classList.remove('show'), 1800);
+  }
+
+  let audioCtx = null;
+  function beep(freq, dur=0.08, type='sine', vol=0.08) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq; g.gain.value = vol;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch(e){}
+  }
+  function soundGood(){ beep(660,0.08); setTimeout(()=>beep(880,0.1),70); }
+  function soundBad(){ beep(200,0.15,'sawtooth',0.05); }
+  function soundCoin(){ beep(1200,0.05); setTimeout(()=>beep(1600,0.08),50); }
+  function soundPlant(){ beep(440,0.06); }
+
+  function floatText(text, x, y, color='#1e7b3c') {
+    const el = document.createElement('div');
+    el.className = 'float-coin'; el.textContent = text;
+    el.style.left = x+'px'; el.style.top = y+'px'; el.style.color = color;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(), 1000);
+  }
+  function sparkAt(x, y) {
+    for(let i=0;i<6;i++){
+      const s = document.createElement('div'); s.className='spark';
+      s.style.left = x+'px'; s.style.top = y+'px';
+      const ang = Math.random()*Math.PI*2, dist = 20+Math.random()*30;
+      s.style.transform = `translate(${Math.cos(ang)*dist}px, ${Math.sin(ang)*dist}px)`;
+      document.body.appendChild(s);
+      setTimeout(()=>s.remove(), 800);
+    }
+  }
+
+  // ===== ПОГОДА (только рандомная) =====
+  const WEATHER_NAMES = {
+    day: { emoji:'☀️', name:'День' },
+    night: { emoji:'🌙', name:'Ночь' },
+    rain: { emoji:'🌧️', name:'Дождь' },
+    fog: { emoji:'🌫️', name:'Туман' },
+    sunny: { emoji:'🌞', name:'Солнечно' }
+  };
+  const WEATHERS = ['day','sunny','rain','fog','night'];
+
+  function applyWeather(weather, silent=false) {
+    currentWeather = weather;
+    weatherSky.className = 'weather-sky ' + weather;
+    weatherEffects.innerHTML = '';
+    const info = WEATHER_NAMES[weather] || WEATHER_NAMES.day;
+    weatherEmoji.textContent = info.emoji;
+    weatherName.textContent = info.name;
+    weatherIndicator.classList.add('changed');
+    setTimeout(() => weatherIndicator.classList.remove('changed'), 500);
+
+    if (weather === 'rain') {
+      for (let i=0;i<80;i++){
+        const d = document.createElement('div'); d.className='rain-drop';
+        d.style.left = Math.random()*100+'%';
+        d.style.animationDuration = (0.5+Math.random()*0.5)+'s';
+        d.style.animationDelay = Math.random()*1+'s';
+        weatherEffects.appendChild(d);
+      }
+    } else if (weather === 'fog') {
+      for (let i=0;i<6;i++){
+        const f = document.createElement('div'); f.className='fog-cloud';
+        f.style.width = (80+Math.random()*120)+'px';
+        f.style.height = (60+Math.random()*80)+'px';
+        f.style.top = (Math.random()*80)+'%';
+        f.style.animationDuration = (10+Math.random()*10)+'s';
+        f.style.animationDelay = (-Math.random()*10)+'s';
+        weatherEffects.appendChild(f);
+      }
+    } else if (weather === 'sunny') {
+      const sun = document.createElement('div'); sun.className='sun-ray';
+      weatherEffects.appendChild(sun);
+    } else if (weather === 'night') {
+      const moon = document.createElement('div'); moon.className='moon'; moon.textContent='🌙';
+      weatherEffects.appendChild(moon);
+    }
+    if (!silent) saveGame();
+  }
+
+  function randomWeather(showToastMsg=true) {
+    let next;
+    do { next = WEATHERS[Math.floor(Math.random()*WEATHERS.length)]; }
+    while (next === currentWeather);
+    applyWeather(next);
+    if (showToastMsg) {
+      const info = WEATHER_NAMES[next];
+      showToast(`Погода: ${info.emoji} ${info.name}`, 'warn');
+    }
+  }
+
+  // Автосмена каждые 3 минуты
+  setInterval(() => randomWeather(true), 3 * 60 * 1000);
+
+  function weatherGrowthMod() {
+    switch(currentWeather) {
+      case 'rain': return 1.3;
+      case 'fog': return 0.75;
+      case 'night': return 0.85;
+      case 'sunny': return 1.1;
+      default: return 1.0;
+    }
+  }
+  function weatherSellMod() {
+    if (currentWeather === 'sunny') return 1.2;
+    if (currentWeather === 'rain') return 0.9;
+    return 1.0;
+  }
+  function weatherDiseaseChance() {
+    if (currentWeather === 'rain') return 0.08;
+    if (currentWeather === 'fog') return 0.06;
+    if (currentWeather === 'night') return 0.02;
+    return 0.03;
+  }
+
+  // ===== СОХРАНЕНИЕ =====
+  function saveGame() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        money, level, xp, xpToNext, selectedPlantId, unlockedCells, adventDay, currentWeather,
+        cells: cells.map(c => c ? { plantId:c.plantId, plantedAt:c.plantedAt, watered:c.watered, waterLevel:c.waterLevel, fertilizer:c.fertilizer, disease:c.disease } : null),
+        cellSoils:[...cellSoils], seeds:Array.from(seeds.entries()),
+        adventOpened:Array.from(adventOpened),
+        totalSold, totalEarned, totalPlanted, achievements, dailyLastClaim
+      }));
+    } catch(e){}
+  }
+  function loadGame() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY); if (!raw) return false;
+      const d = JSON.parse(raw);
+      money = d.money ?? 150; level = d.level ?? 1; xp = d.xp ?? 0; xpToNext = d.xpToNext ?? 100;
+      selectedPlantId = d.selectedPlantId ?? PLANTS[0].id;
+      unlockedCells = d.unlockedCells ?? START_CELLS;
+      adventDay = d.adventDay ?? 1; currentWeather = d.currentWeather ?? 'day';
+      cells = (d.cells || []).map(c => c ? { ...c, stage:0, waterLevel: c.waterLevel ?? (c.watered ? 100 : 50) } : null);
+      while (cells.length < MAX_CELLS) cells.push(null);
+      cellSoils = d.cellSoils || new Array(MAX_CELLS).fill('earth');
+      while (cellSoils.length < MAX_CELLS) cellSoils.push('earth');
+      seeds = new Map(d.seeds || []);
+      adventOpened = new Set(d.adventOpened || []);
+      totalSold = d.totalSold ?? 0; totalEarned = d.totalEarned ?? 0; totalPlanted = d.totalPlanted ?? 0;
+      achievements = d.achievements || [];
+      dailyLastClaim = d.dailyLastClaim ?? 0;
+      return true;
+    } catch(e){ return false; }
+  }
+
+  function addXP(amount) {
+    xp += amount;
+    while (xp >= xpToNext) {
+      xp -= xpToNext; level++; xpToNext = Math.round(xpToNext * 1.5);
+      showToast(`⭐ Уровень ${level}! Открыты новые сорта!`, 'gold');
+      soundGood();
+      levelDisplay.textContent = level;
+      renderSeedStrip(); renderShop(); checkAchievements();
+    }
+    updateXPBar();
+    saveGame();
+  }
+  function updateXPBar() {
+    if (xpBar) xpBar.style.width = Math.min(100, (xp / xpToNext) * 100) + '%';
+  }
+
+  let filteredPlants = [...PLANTS];
+  function filterPlants(q) {
+    q = q.trim().toLowerCase();
+    filteredPlants = q ? PLANTS.filter(p => p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)) : [...PLANTS];
+    renderSeedStrip(); renderShop();
+  }
+
+  function renderSeedStrip() {
+    seedStrip.innerHTML = '';
+    const avail = filteredPlants.filter(p => (seeds.get(p.id)||0) > 0 && p.level <= level && !p.advent);
+    const toShow = avail.slice(0, 60);
+    toShow.forEach((plant, idx) => {
+      const count = seeds.get(plant.id) || 0;
+      const btn = document.createElement('button');
+      btn.className = 'seed-btn' + (plant.id === selectedPlantId ? ' active' : '');
+      btn.style.animationDelay = (idx * 0.02) + 's';
+      btn.innerHTML = `<span class="emoji">${plant.emoji}</span> ${plant.name} <span class="price">×${count}</span>`;
+      btn.addEventListener('click', () => {
+        selectedPlantId = plant.id; updateSelectedLabel(); renderSeedStrip(); saveGame();
+      });
+      seedStrip.appendChild(btn);
+    });
+    if (toShow.length === 0) seedStrip.innerHTML = '<div style="padding:6px;color:#8e8e93;font-size:0.72rem;">Нет саженцев. Купите в магазине!</div>';
+  }
+  function updateSelectedLabel() {
+    const plant = PLANTS.find(p => p.id === selectedPlantId);
+    if (plant) {
+      const count = seeds.get(plant.id) || 0;
+      selectedPlantLabel.textContent = `выбрано: ${plant.emoji} ${plant.name}`;
+      selectedPlantPrice.textContent = count > 0 ? `саженцев: ${count}` : `нет саженцев`;
+    }
+  }
+
+  function calculateStage(cell, idx) {
+    if (!cell) return 0;
+    const plant = PLANTS.find(p => p.id === cell.plantId); if (!plant) return 0;
+    const elapsed = Date.now() - cell.plantedAt;
+    let boost = 1;
+    if (cell.fertilizer) boost *= 1.5;
+    if (cell.watered) boost *= 1.25;
+    if (idx !== undefined) {
+      const soil = SOIL_TYPES.find(s => s.id === cellSoils[idx]); if (soil) boost *= soil.growthMod;
+    }
+    boost *= weatherGrowthMod();
+    const stageDur = (plant.growTime / 3) / boost;
+    return Math.min(3, Math.floor(elapsed / stageDur));
+  }
+
+  function getSellPrice(cell) {
+    const plant = PLANTS.find(p => p.id === cell.plantId); if (!plant) return 0;
+    let price = plant.sellPrice;
+    if (cell.watered) price = Math.round(price * 1.15);
+    if (cell.disease) price = Math.round(price * 0.5);
+    price = Math.round(price * weatherSellMod());
+    return price;
+  }
+
+  function renderGrid() {
+    if (gardenGrid.children.length !== MAX_CELLS) {
+      gardenGrid.innerHTML = '';
+      for (let i=0;i<MAX_CELLS;i++) {
+        const cellDiv = document.createElement('div');
+        cellDiv.className = 'cell';
+        cellDiv.dataset.index = i;
+        cellDiv.style.animationDelay = (i * 0.02) + 's';
+        gardenGrid.appendChild(cellDiv);
+      }
+    }
+    for (let i=0;i<MAX_CELLS;i++) {
+      const cellDiv = gardenGrid.children[i];
+      const isUnlocked = i < unlockedCells;
+      const c = cells[i];
+      const soil = SOIL_TYPES.find(s => s.id === cellSoils[i]) || SOIL_TYPES[0];
+
+      if (!isUnlocked) {
+        cellDiv.className = 'cell locked';
+        cellDiv.innerHTML = `<div class="lock-icon">🔒</div><div class="lock-price">${CELL_PRICE}💰</div>`;
+        cellDiv.onclick = openCellBuyModal;
+        continue;
+      }
+
+      cellDiv.className = `cell soil-${soil.id}`;
+      cellDiv.onclick = null;
+
+      if (c) {
+        const plant = PLANTS.find(p => p.id === c.plantId);
+        if (plant) {
+          const stage = calculateStage(c, i);
+          c.stage = stage;
+          const emoji = plant.stages[Math.min(stage,3)];
+          let plantDiv = cellDiv.querySelector('.plant');
+          if (!plantDiv) {
+            plantDiv = document.createElement('div');
+            plantDiv.className = `plant plant-stage-${stage}`;
+            plantDiv.innerHTML = `<div class="plant-emoji">${emoji}</div><div class="plant-label">${plant.name}</div>`;
+            cellDiv.appendChild(plantDiv);
+          } else {
+            plantDiv.className = `plant plant-stage-${stage}`;
+            const emojiSpan = plantDiv.querySelector('.plant-emoji');
+            if (emojiSpan && emojiSpan.textContent !== emoji) emojiSpan.textContent = emoji;
+          }
+          let db = cellDiv.querySelector('.disease-badge');
+          if (c.disease && !db) {
+            db = document.createElement('div'); db.className='disease-badge'; db.textContent='🦠';
+            cellDiv.appendChild(db);
+          } else if (!c.disease && db) db.remove();
+          let fb = cellDiv.querySelector('.fertilizer-badge');
+          if (c.fertilizer && !fb) {
+            fb = document.createElement('div'); fb.className='fertilizer-badge'; fb.textContent='🧪';
+            cellDiv.appendChild(fb);
+          } else if (!c.fertilizer && fb) fb.remove();
+          let wd = cellDiv.querySelector('.cell-water');
+          if (!wd) { wd = document.createElement('div'); cellDiv.appendChild(wd); }
+          let wClass = 'cell-water';
+          if (stage === 3) wClass += ' ready';
+          else if (c.watered) wClass += ' watered';
+          else if ((c.waterLevel||50) < 25) wClass += ' dry';
+          wd.className = wClass;
+          wd.textContent = stage===3?'✓':(c.watered?'💧':'·');
+          let pb = cellDiv.querySelector('.growth-bar');
+          if (!pb) { pb = document.createElement('div'); cellDiv.appendChild(pb); }
+          pb.className = 'growth-bar' + (c.fertilizer?' boosted':'');
+          pb.style.width = Math.min(100, (stage/3)*100)+'%';
+        }
+      } else {
+        cellDiv.innerHTML = '';
+        if (soil.badge) {
+          const sb = document.createElement('div'); sb.className='soil-badge'; sb.textContent=soil.badge;
+          cellDiv.appendChild(sb);
+        }
+        const plus = document.createElement('div'); plus.className='empty-plus'; plus.textContent='+';
+        cellDiv.appendChild(plus);
+      }
+
+      cellDiv.onclick = () => handleCellClick(i);
+      cellDiv.oncontextmenu = (e) => {
+        e.preventDefault();
+        if (!cells[i]) openSoilMenu(i);
+      };
+    }
+
+    let plantCount = 0, harvestCount = 0;
+    for (let i=0;i<unlockedCells;i++) {
+      if (cells[i]) {
+        plantCount++;
+        if (calculateStage(cells[i], i) === 3) harvestCount++;
+      }
+    }
+    plantCountSpan.textContent = plantCount;
+    harvestCountSpan.textContent = harvestCount;
+    moneyAmountSpan.textContent = money;
+    levelDisplay.textContent = level;
+    updateXPBar();
+  }
+
+  let longPressTimer = null;
+  gardenGrid.addEventListener('touchstart', e => {
+    const cellDiv = e.target.closest('.cell'); if (!cellDiv) return;
+    const idx = Number(cellDiv.dataset.index);
+    if (isNaN(idx) || idx >= unlockedCells || cells[idx]) return;
+    longPressTimer = setTimeout(() => { openSoilMenu(idx); longPressTimer = null; }, 500);
+  }, {passive:true});
+  gardenGrid.addEventListener('touchend', () => { if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer=null; } });
+  gardenGrid.addEventListener('touchmove', () => { if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer=null; } });
+
+  function openSoilMenu(index) {
+    const currentSoil = cellSoils[index];
+    const options = SOIL_TYPES.map(s => {
+      const isCur = s.id === currentSoil;
+      const priceText = isCur ? 'текущая' : (s.price===0?'бесплатно':`${s.price}💰`);
+      return `<div class="sell-row" style="cursor:pointer;${isCur?'opacity:0.6;':''}" data-soil="${s.id}">
+        <span class="name">${s.emoji} ${s.name}${isCur?' ✓':''}</span><span class="price">${priceText}</span></div>`;
+    }).join('');
+    fertilizerList.innerHTML = `<div style="font-size:0.78rem;color:#8e8e93;margin-bottom:4px;">Почва для ячейки #${index+1}:</div>${options}`;
+    fertilizerModal.querySelector('h3').textContent = '🟫 Тип почвы';
+    openModal(fertilizerModal);
+    fertilizerList.querySelectorAll('.sell-row').forEach(row => {
+      row.addEventListener('click', () => {
+        const soilId = row.dataset.soil; if (soilId === cellSoils[index]) { closeModal(fertilizerModal); return; }
+        const soil = SOIL_TYPES.find(s => s.id === soilId); if (!soil) return;
+        if (money < soil.price) { showToast(`❌ Не хватает ${soil.price - money}💰`, 'bad'); soundBad(); return; }
+        money -= soil.price; cellSoils[index] = soilId; moneyAmountSpan.textContent = money;
+        showToast(`🟫 Почва: ${soil.name}`, 'good'); soundGood();
+        closeModal(fertilizerModal); renderGrid(); saveGame();
+      });
+    });
+  }
+
+  function updateStages() {
+    let changed = false;
+    for (let i=0;i<unlockedCells;i++) {
+      const c = cells[i]; if (!c) continue;
+      const ns = calculateStage(c, i);
+      if (ns !== c.stage) { c.stage = ns; changed = true; }
+    }
+    if (changed) {
+      updateCellVisuals();
+      updateCounters();
+      saveGame();
+    } else {
+      updateProgressBars();
+    }
+  }
+
+  function updateCellVisuals() {
+    for (let i=0;i<unlockedCells;i++) {
+      const c = cells[i]; if (!c) continue;
+      const cellDiv = gardenGrid.children[i]; if (!cellDiv) continue;
+      const plant = PLANTS.find(p => p.id === c.plantId); if (!plant) continue;
+      const stage = c.stage;
+      const newEmoji = plant.stages[Math.min(stage,3)];
+      const emojiSpan = cellDiv.querySelector('.plant-emoji');
+      if (emojiSpan && emojiSpan.textContent !== newEmoji) {
+        emojiSpan.textContent = newEmoji;
+        emojiSpan.style.transform = 'scale(1.25)';
+        setTimeout(() => { emojiSpan.style.transform = 'scale(1)'; }, 250);
+      }
+      const plantDiv = cellDiv.querySelector('.plant');
+      if (plantDiv) plantDiv.className = `plant plant-stage-${stage}`;
+      const wd = cellDiv.querySelector('.cell-water');
+      if (wd) {
+        let wClass = 'cell-water';
+        if (stage === 3) wClass += ' ready';
+        else if (c.watered) wClass += ' watered';
+        else if ((c.waterLevel||50) < 25) wClass += ' dry';
+        wd.className = wClass;
+        wd.textContent = stage===3?'✓':(c.watered?'💧':'·');
+      }
+      const pb = cellDiv.querySelector('.growth-bar');
+      if (pb) pb.style.width = Math.min(100, (stage/3)*100)+'%';
+    }
+  }
+
+  function updateProgressBars() {
+    for (let i=0;i<unlockedCells;i++) {
+      const c = cells[i]; if (!c) continue;
+      const cellDiv = gardenGrid.children[i]; if (!cellDiv) continue;
+      const pb = cellDiv.querySelector('.growth-bar');
+      if (pb) { const stage = calculateStage(c,i); pb.style.width = Math.min(100,(stage/3)*100)+'%'; }
+    }
+  }
+
+  function updateCounters() {
+    let plantCount = 0, harvestCount = 0;
+    for (let i=0;i<unlockedCells;i++) {
+      if (cells[i]) {
+        plantCount++;
+        if (cells[i].stage === 3) harvestCount++;
+      }
+    }
+    plantCountSpan.textContent = plantCount;
+    harvestCountSpan.textContent = harvestCount;
+  }
+
+  function handleCellClick(index) {
+    const c = cells[index];
+    if (c === null) {
+      const count = seeds.get(selectedPlantId) || 0;
+      if (count <= 0) {
+        const plant = PLANTS.find(p=>p.id===selectedPlantId);
+        showToast(`❌ Нет саженцев ${plant?plant.name:''}! Купите в магазине`, 'bad'); soundBad(); return;
+      }
+      seeds.set(selectedPlantId, count-1);
+      cells[index] = { plantId:selectedPlantId, stage:0, plantedAt:Date.now(), watered:false, waterLevel:50, fertilizer:false, disease:null };
+      totalPlanted++;
+      soundPlant();
+      updateSelectedLabel(); renderGrid(); renderSeedStrip(); checkAchievements(); saveGame();
+      return;
+    }
+    openFertilizerModal(index);
+  }
+
+  let currentFertilizerCell = null;
+  function openFertilizerModal(index) {
+    currentFertilizerCell = index; const c = cells[index]; if (!c) return;
+    const plant = PLANTS.find(p=>p.id===c.plantId);
+    fertilizerList.innerHTML = '';
+    fertilizerModal.querySelector('h3').textContent = '🧪 Удобрения и лечение';
+    const stage = calculateStage(c, index);
+
+    if (!c.watered) {
+      const wb = document.createElement('div'); wb.className='sell-row';
+      wb.innerHTML = `<span class="name">💧 Полить (рост +25%, цена +15%)</span><span class="price">бесплатно</span>`;
+      wb.addEventListener('click', () => {
+        c.watered = true; c.waterLevel = 100;
+        showToast(`💧 Полито: ${plant.name}`, 'good'); soundGood();
+        closeModal(fertilizerModal); renderGrid(); saveGame();
+      });
+      fertilizerList.appendChild(wb);
+    } else if ((c.waterLevel||100) < 60) {
+      const wb = document.createElement('div'); wb.className='sell-row';
+      wb.innerHTML = `<span class="name">💧 Полить ещё (влажность ${Math.round(c.waterLevel)}%)</span><span class="price">бесплатно</span>`;
+      wb.addEventListener('click', () => {
+        c.waterLevel = 100;
+        showToast(`💧 Полито: ${plant.name}`, 'good'); soundGood();
+        closeModal(fertilizerModal); renderGrid(); saveGame();
+      });
+      fertilizerList.appendChild(wb);
+    }
+
+    if (!c.fertilizer && stage < 3) {
+      const fb = document.createElement('div'); fb.className='sell-row';
+      fb.innerHTML = `<span class="name">🧪 Удобрение роста (×1.5)</span><span class="price">25💰</span>`;
+      fb.addEventListener('click', () => {
+        if (money < 25) { showToast('Не хватает денег', 'bad'); soundBad(); return; }
+        money -= 25; c.fertilizer = true; moneyAmountSpan.textContent = money;
+        showToast(`🧪 ${plant.name} удобрено!`, 'good'); soundGood();
+        closeModal(fertilizerModal); renderGrid(); saveGame();
+      });
+      fertilizerList.appendChild(fb);
+    }
+
+    if (c.disease) {
+      const cb = document.createElement('div'); cb.className='sell-row';
+      cb.innerHTML = `<span class="name">💊 Лечение: ${c.disease}</span><span class="price">35💰</span>`;
+      cb.addEventListener('click', () => {
+        if (money < 35) { showToast('Не хватает денег', 'bad'); soundBad(); return; }
+        money -= 35; c.disease = null; moneyAmountSpan.textContent = money;
+        showToast(`💊 ${plant.name} вылечено!`, 'good'); soundGood();
+        closeModal(fertilizerModal); renderGrid(); saveGame();
+      });
+      fertilizerList.appendChild(cb);
+    }
+
+    if (stage === 3) {
+      const val = getSellPrice(c);
+      const sb = document.createElement('div'); sb.className='sell-row';
+      sb.innerHTML = `<span class="name">🧺 Собрать и продать${c.disease?' (болезнь -50%)':''}${c.watered?' (полив +15%)':''}</span><span class="price">+${val}💰</span>`;
+      sb.addEventListener('click', () => {
+        money += val; totalSold++; totalEarned += val;
+        addXP(Math.round(val/2));
+        moneyAmountSpan.textContent = money;
+        soundCoin();
+        const rect = sb.getBoundingClientRect();
+        floatText(`+${val}💰`, rect.left + rect.width/2, rect.top, '#1e7b3c');
+        sparkAt(rect.left + rect.width/2, rect.top);
+        showToast(`🧺 Продано: ${plant.name} +${val}💰`, 'good');
+        cells[currentFertilizerCell] = null;
+        closeModal(fertilizerModal);
+        renderGrid(); checkAchievements(); saveGame();
+      });
+      fertilizerList.appendChild(sb);
+    }
+    openModal(fertilizerModal);
+  }
+  fertilizerCloseBtn.addEventListener('click', () => closeModal(fertilizerModal));
+  fertilizerModal.addEventListener('click', e => { if (e.target === fertilizerModal) closeModal(fertilizerModal); });
+
+  function openModal(modal) { modal.classList.add('show'); }
+  function closeModal(modal) { modal.classList.remove('show'); }
+
+  function renderShop() {
+    shopGrid.innerHTML = '';
+    const cats = {};
+    filteredPlants.filter(p => !p.advent).forEach(p => {
+      if (!cats[p.category]) cats[p.category] = []; cats[p.category].push(p);
+    });
+    const catNames = { fruit:'🍎 Фрукты', berry:'🍓 Ягоды', melon:'🍉 Бахчевые', citrus:'🍊 Цитрусы', flower:'🌹 Цветы', vegetable:'🥕 Овощи', herb:'🌿 Зелень', grain:'🌾 Злаки', nut:'🌰 Орехи', exotic:'🌴 Экзотика', tree:'🌳 Деревья', medicinal:'🌼 Лекарственные', spice:'🧂 Специи' };
+    Object.keys(cats).forEach(cat => {
+      const title = document.createElement('div'); title.className='shop-category-title';
+      title.textContent = catNames[cat] || cat; shopGrid.appendChild(title);
+      cats[cat].sort((a,b) => a.level !== b.level ? a.level - b.level : a.price - b.price);
+      cats[cat].slice(0, 30).forEach((plant, idx) => {
+        const owned = seeds.get(plant.id) || 0;
+        const locked = plant.level > level;
+        const item = document.createElement('div'); item.className='shop-item';
+        item.style.animationDelay = (idx * 0.02) + 's';
+        item.innerHTML = `
+          ${owned>0?`<div class="seed-badge">×${owned}</div>`:''}
+          <div class="emoji">${plant.emoji}</div>
+          <div class="name">${plant.name}</div>
+          <div class="price">${plant.price}💰</div>
+          <div class="stock ${owned>0?'':'empty'}">${owned>0?`в наличии: ${owned}`:'нет саженцев'}</div>
+          ${locked?`<div class="locked-overlay">🔒 Ур. ${plant.level}</div>`:''}`;
+        if (!locked) item.addEventListener('click', () => openBuyModal(plant));
+        shopGrid.appendChild(item);
+      });
+    });
+  }
+
+  let currentBuyPlant = null, currentQty = 1;
+  function openBuyModal(plant) {
+    currentBuyPlant = plant; currentQty = 1;
+    buyTitle.textContent = '🛒 Покупка саженца';
+    buyEmoji.textContent = plant.emoji; buyName.textContent = plant.name;
+    buyInfo.textContent = `Рост: ${Math.round(plant.growTime/1000)}с · Продажа: ${plant.sellPrice}💰 · Болезнь: ${plant.disease||'—'}`;
+    qtyValue.textContent = currentQty; updateBuyTotal(); openModal(buyModal);
+  }
+  function updateBuyTotal() {
+    if (!currentBuyPlant) return;
+    const total = currentBuyPlant.price * currentQty;
+    buyTotal.textContent = `Итого: ${total}💰`;
+    buyConfirmBtn.disabled = money < total;
+  }
+  qtyMinus.addEventListener('click', () => { if (currentQty>1){ currentQty--; qtyValue.textContent=currentQty; updateBuyTotal(); } });
+  qtyPlus.addEventListener('click', () => { if (currentQty<99){ currentQty++; qtyValue.textContent=currentQty; updateBuyTotal(); } });
+  buyConfirmBtn.addEventListener('click', () => {
+    if (!currentBuyPlant) return;
+    const total = currentBuyPlant.price * currentQty;
+    if (money < total) { showToast(`❌ Не хватает ${total-money}💰`, 'bad'); soundBad(); return; }
+    money -= total; seeds.set(currentBuyPlant.id, (seeds.get(currentBuyPlant.id)||0) + currentQty);
+    moneyAmountSpan.textContent = money; soundCoin();
+    showToast(`🛒 Куплено ${currentQty}× ${currentBuyPlant.name} -${total}💰`, 'good');
+    closeModal(buyModal); selectedPlantId = currentBuyPlant.id;
+    updateSelectedLabel(); renderSeedStrip(); renderShop(); checkAchievements(); saveGame();
+  });
+  buyCancelBtn.addEventListener('click', () => closeModal(buyModal));
+  buyModal.addEventListener('click', e => { if (e.target===buyModal) closeModal(buyModal); });
+
+  function openCellBuyModal() {
+    if (unlockedCells >= MAX_CELLS) { showToast('Все ячейки уже открыты!', 'warn'); return; }
+    cellBuyInfo.textContent = `Ячейка #${unlockedCells+1} из ${MAX_CELLS}`;
+    cellBuyPrice.textContent = `Цена: ${CELL_PRICE}💰`;
+    openModal(cellBuyModal);
+  }
+  cellBuyConfirm.addEventListener('click', () => {
+    if (money < CELL_PRICE) { showToast(`❌ Не хватает ${CELL_PRICE-money}💰`, 'bad'); soundBad(); return; }
+    money -= CELL_PRICE; unlockedCells++; moneyAmountSpan.textContent = money;
+    soundGood(); showToast(`🔓 Открыта ячейка #${unlockedCells}!`, 'good');
+    closeModal(cellBuyModal); renderGrid(); checkAchievements(); saveGame();
+  });
+  cellBuyCancel.addEventListener('click', () => closeModal(cellBuyModal));
+  cellBuyModal.addEventListener('click', e => { if (e.target===cellBuyModal) closeModal(cellBuyModal); });
+
+  function renderAdvent() {
+    adventGrid.innerHTML = '';
+    for (let day=1; day<=24; day++) {
+      const door = document.createElement('div');
+      const opened = adventOpened.has(day);
+      door.className = 'advent-door' + (opened?' opened':'');
+      door.style.animationDelay = (day * 0.02) + 's';
+      if (opened) {
+        const plant = ADVENT_PLANTS[(day-1)%ADVENT_PLANTS.length];
+        door.innerHTML = `<div class="door-emoji">${plant.emoji}</div><div style="font-size:0.5rem;">${plant.base}</div>`;
+      } else door.innerHTML = `<div class="door-num">${day}</div>`;
+      door.addEventListener('click', () => openAdventDoor(day));
+      adventGrid.appendChild(door);
+    }
+  }
+  function openAdventDoor(day) {
+    if (adventOpened.has(day)) { showToast('Эта дверца уже открыта', 'warn'); return; }
+    if (day > adventDay) { showToast(`🔒 Дверца ${day} откроется позже (день ${adventDay})`, 'warn'); return; }
+    const plant = ADVENT_PLANTS[(day-1)%ADVENT_PLANTS.length];
+    adventOpened.add(day); seeds.set(plant.id, (seeds.get(plant.id)||0)+2);
+    soundGood(); showToast(`🎁 День ${day}: ${plant.emoji} ${plant.base} ×2!`, 'gold');
+    renderAdvent(); renderSeedStrip(); saveGame();
+  }
+
+  function checkAchievements() {
+    ACHIEVEMENTS.forEach(a => {
+      if (!achievements.includes(a.id) && a.check()) {
+        achievements.push(a.id);
+        money += a.reward;
+        moneyAmountSpan.textContent = money;
+        showToast(`🏆 Достижение: ${a.name}! +${a.reward}💰`, 'gold');
+        soundGood();
+      }
+    });
+    renderAch();
+  }
+  function renderAch() {
+    achGrid.innerHTML = '';
+    ACHIEVEMENTS.forEach((a, idx) => {
+      const unlocked = achievements.includes(a.id);
+      const card = document.createElement('div');
+      card.className = 'ach-card' + (unlocked?' unlocked':'');
+      card.style.animationDelay = (idx * 0.03) + 's';
+      card.innerHTML = `<div class="ach-emoji">${a.emoji}</div><div class="ach-name">${a.name}</div><div class="ach-desc">${a.desc}</div><div style="font-size:0.55rem;color:#1e7b3c;font-weight:700;">+${a.reward}💰</div>`;
+      achGrid.appendChild(card);
+    });
+  }
+
+  function switchTab(tab) {
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+    gardenWrapper.style.display = tab==='garden'?'block':'none';
+    shopWrapper.style.display = tab==='shop'?'block':'none';
+    adventWrapper.style.display = tab==='advent'?'block':'none';
+    achWrapper.style.display = tab==='ach'?'block':'none';
+    seedStrip.style.display = tab==='garden'?'flex':'none';
+    if (tab==='shop') renderShop();
+    if (tab==='advent') renderAdvent();
+    if (tab==='ach') renderAch();
+  }
+  tabs.forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+  function openSellModal() {
+    const ready = [];
+    for (let i=0;i<unlockedCells;i++) {
+      const c = cells[i];
+      if (c && calculateStage(c,i)===3) { const p=PLANTS.find(x=>x.id===c.plantId); if (p) ready.push({idx:i,plant:p,cell:c}); }
+    }
+    if (ready.length===0) { showToast('🧺 Нет готового урожая', 'bad'); return; }
+    sellList.innerHTML = '';
+    ready.forEach(({plant,cell}) => {
+      const val = getSellPrice(cell);
+      const row = document.createElement('div'); row.className='sell-row';
+      row.innerHTML = `<span class="name">${plant.emoji} ${plant.name}${cell.disease?' 🦠':''}${cell.watered?' 💧':''}</span><span class="price">+${val}💰</span>`;
+      sellList.appendChild(row);
+    });
+    openModal(sellModal);
+  }
+  sellAllBtn.addEventListener('click', () => {
+    let total=0, count=0;
+    for (let i=0;i<unlockedCells;i++) {
+      const c = cells[i];
+      if (c && calculateStage(c,i)===3) {
+        const p = PLANTS.find(x=>x.id===c.plantId);
+        if (p) { total += getSellPrice(c); count++; cells[i]=null; }
+      }
+    }
+    if (count>0) {
+      money += total; totalSold += count; totalEarned += total;
+      addXP(Math.round(total/2)); moneyAmountSpan.textContent = money;
+      soundCoin(); showToast(`🧺 Продано ${count} растений +${total}💰`, 'gold');
+      renderGrid(); checkAchievements(); saveGame();
+    }
+    closeModal(sellModal);
+  });
+  sellCloseBtn.addEventListener('click', () => closeModal(sellModal));
+  sellModal.addEventListener('click', e => { if (e.target===sellModal) closeModal(sellModal); });
+
+  function renderDaily() {
+    const today = new Date().toDateString();
+    const claimed = dailyLastClaim && new Date(dailyLastClaim).toDateString() === today;
+    dailyBtn.classList.toggle('claimed', claimed);
+    dailyBtn.textContent = claimed ? '✅ Бонус получен' : '🎁 Бонус дня';
+  }
+  dailyBtn.addEventListener('click', () => {
+    const today = new Date().toDateString();
+    if (dailyLastClaim && new Date(dailyLastClaim).toDateString() === today) {
+      showToast('Бонус уже получен сегодня!', 'warn'); return;
+    }
+    const bonus = 50 + Math.floor(Math.random()*50);
+    const emojis = ['💰','💎','🌟','🎁','🍀'];
+    const emoji = emojis[Math.floor(Math.random()*emojis.length)];
+    dailyEmoji.textContent = emoji;
+    dailyText.textContent = `Награда: ${bonus} монет!`;
+    window._dailyBonus = bonus;
+    openModal(dailyModal);
+  });
+  dailyClaim.addEventListener('click', () => {
+    const bonus = window._dailyBonus || 50;
+    money += bonus; moneyAmountSpan.textContent = money;
+    dailyLastClaim = Date.now();
+    soundCoin(); showToast(`🎁 Получено +${bonus}💰`, 'gold');
+    closeModal(dailyModal); renderDaily(); saveGame();
+  });
+
+  function resetGame() {
+    if (!confirm('Сбросить весь прогресс?')) return;
+    localStorage.removeItem(SAVE_KEY);
+    cells = new Array(MAX_CELLS).fill(null);
+    cellSoils = new Array(MAX_CELLS).fill('earth');
+    seeds = new Map();
+    money=150; level=1; xp=0; xpToNext=100; unlockedCells=START_CELLS;
+    adventOpened = new Set(); adventDay=1;
+    totalSold=0; totalEarned=0; totalPlanted=0; achievements=[]; dailyLastClaim=0;
+    moneyAmountSpan.textContent = money; levelDisplay.textContent = level;
+    gardenGrid.innerHTML = '';
+    renderGrid(); renderSeedStrip(); updateSelectedLabel(); renderAdvent(); renderAch();
+    applyWeather('day'); updateXPBar(); renderDaily();
+    showToast('⟲ Огород сброшен');
+  }
+
+  function init() {
+    PLANTS.sort((a,b) => a.category.localeCompare(b.category) || a.level - b.level || a.price - b.price);
+    const loaded = loadGame();
+    if (!loaded) {
+      selectedPlantId = PLANTS[0].id;
+      const demo = PLANTS.find(p=>p.name==='Яблоко') || PLANTS[0];
+      seeds.set(demo.id, 2); selectedPlantId = demo.id; saveGame();
+      // При первом запуске ставим день, чтобы было видно
+      applyWeather('day', true);
+    } else {
+      // При загрузке — случайная погода
+      const randomW = WEATHERS[Math.floor(Math.random()*WEATHERS.length)];
+      applyWeather(randomW, true);
+    }
+    updateSelectedLabel(); renderSeedStrip(); renderGrid(); renderAdvent(); renderAch(); renderDaily();
+    resetBtn.addEventListener('click', resetGame);
+    searchInput.addEventListener('input', e => filterPlants(e.target.value));
+    setInterval(updateStages, 500);
+
+    setInterval(() => {
+      const chance = weatherDiseaseChance();
+      for (let i=0;i<unlockedCells;i++) {
+        const c = cells[i];
+        if (c && !c.disease && Math.random() < chance) {
+          const p = PLANTS.find(x=>x.id===c.plantId);
+          if (p && p.disease) {
+            c.disease = p.disease; renderGrid();
+            showToast(`🦠 ${p.name} заболел: ${p.disease}!`, 'warn'); saveGame(); break;
+          }
+        }
+      }
+    }, 30000);
+
+    setInterval(() => {
+      let changed = false;
+      for (let i=0;i<unlockedCells;i++) {
+        const c = cells[i]; if (!c) continue;
+        if (c.watered) {
+          c.waterLevel = Math.max(0, (c.waterLevel||100) - 12);
+          if (c.waterLevel < 30) { c.watered = false; changed = true; }
+        }
+      }
+      if (changed) renderGrid();
+    }, 15000);
+
+    setInterval(saveGame, 5000);
+    setInterval(() => { if (adventDay<24) { adventDay++; renderAdvent(); saveGame(); } }, 20000);
+  }
+  init();
+})();
+</script>
+</body>
+</html>
